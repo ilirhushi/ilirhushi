@@ -45,8 +45,12 @@ CARDS = [
     ("voice-isolator", "mac-voice-isolator", "Your voice in, everyone else out. Fully offline.", "Swift, C, on-device AI, macOS"),
     ("albania-map", "albania-map", "All 61 municipalities as SVG. It draws the map up top.", "SVG, React"),
     ("prompt-digital", "Prompt Digital", "My engineering and AI consulting agency, for bigger squads.", "The club"),
+    ("coffee", "Buy me a coffee", "Did something here help you? Half-time drinks are on you.", "buymeacoffee.com/ilirhushi"),
+    ("script", "How this page is made", "One Python script draws it all. The crowd updates daily.", "No third-party widgets"),
 ]
-HALVES = [("first-half", "FIRST HALF", "Product work"), ("second-half", "SECOND HALF", "Open source")]
+NAV = [("website", "Website"), ("linkedin", "LinkedIn"), ("x", "X"), ("email", "Email"), ("call", "Book a call")]
+HALVES = [("first-half", "FIRST HALF", "Product work"), ("second-half", "SECOND HALF", "Open source"),
+          ("full-time", "FULL TIME", "AC Milan, for life")]
 
 RED, INK, CHALK, ASH, TURF = "#E30D10", "#130D0C", "#FFF4E6", "#B9A79C", "#1D1513"
 CROWD = ["#2E2320", "#7E1614", "#B81412", "#F0312B", "#FFF4E6"]  # empty seat up to loudest fan
@@ -294,6 +298,19 @@ def icon(s, slug):
             f'<path d="{m["d"]}" fill="{CHALK}"/>' if m["tirana"] else
             f'<path class="m" style="animation-delay:{math.dist((m["x"], m["y"]), (home["x"], home["y"])) / 150:.2f}s" d="{m["d"]}" fill="{INK}"/>'
             for m in ALBANIA) + "</g>"
+    if slug == "coffee":
+        s.motion.append(".s{animation:s 3s ease-in-out infinite}@keyframes s{0%{transform:translateY(8px);opacity:0}40%{opacity:1}100%{transform:translateY(-8px);opacity:0}}")
+        steam = "".join(f'<path class="s" style="animation-delay:{i * .5}s" d="M{x}-20c-6-7 6-11 0-19" fill="none" stroke="{INK}" '
+                        f'stroke-width="5" stroke-linecap="round"/>' for i, x in enumerate((-20, -4, 12)))
+        return (f'<path d="M-32-8H24V16A20 20 0 0 1 4 36H-12A20 20 0 0 1-32 16Z" fill="{CHALK}"/>'
+                f'<path d="M25 0H30A11 11 0 0 1 30 22H24" fill="none" stroke="{CHALK}" stroke-width="6"/>{steam}')
+    if slug == "script":  # a tactics board: the run gets drawn, crosses stay beaten
+        s.css.append(".t{stroke-dasharray:130}")
+        s.motion.append(".t{animation:t 4s ease-in-out infinite}@keyframes t{0%{stroke-dashoffset:130}50%,90%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}")
+        cross = "".join(f'<path d="M{x - 7} {y - 7}l14 14m0-14l-14 14" stroke="{INK}" stroke-width="6" stroke-linecap="round"/>' for x, y in ((-26, -20), (14, 24)))
+        return (f'{cross}<circle cx="-34" cy="28" r="8" fill="none" stroke="{CHALK}" stroke-width="5"/>'
+                f'<path class="t" d="M-22 24C2 14-12-12 12-14S30-20 36-32" fill="none" stroke="{CHALK}" stroke-width="6" stroke-linecap="round"/>'
+                f'<path d="M22-32L37-34L41-19" fill="none" stroke="{CHALK}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>')
     s.motion.append(".u{animation:u 1.2s step-end infinite}@keyframes u{50%{opacity:0}}")
     return (f'<path d="M-36-26L-8 0L-36 26" fill="none" stroke="{CHALK}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>'
             f'<rect class="u" x="4" y="17" width="36" height="11" rx="3" fill="{INK}"/>')
@@ -327,6 +344,35 @@ def card(slug, title, desc, tech, mobile):
         s.add(s.text(name, x, 55, size, "D", CHALK, track=8), s.text(desc, x, 88, 27, "B", CHALK), s.text(tech, x, 115, 21, "B", ASH))
         s.add(f'<path d="M938 80L958 60M942 59H959V76" fill="none" stroke="#F0312B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>')
     s.save(f"card-{slug}{'-mobile' if mobile else ''}.svg")
+
+
+def nav(i, slug, label, mobile):
+    """One fifth of the button row. Gaps are baked in so five 20% images fill the width exactly."""
+    total, h, gap = (480, 92, 8) if mobile else (1000, 66, 10)
+    cell = total / 5
+    bw = (total - 4 * gap) / 5
+    s = Svg(round(cell), h, label, label)
+    x = i * (bw + gap - cell)
+    s.add(f'<rect x="{x:.2f}" width="{bw:.2f}" height="{h}" rx="{10 if mobile else 12}" fill="{INK}"/>')
+    short = {"Book a call": "Call"}.get(label, label) if mobile else label
+    size = 21 if mobile else 27
+    tw = s.width(short, size)
+    mark = 28
+    if mobile:
+        ix, iy, tx, ty = x + bw / 2, 34, x + bw / 2 - tw / 2, 76
+    else:
+        left = x + (bw - mark - 12 - tw) / 2
+        ix, iy, tx, ty = left + mark / 2, h / 2, left + mark + 12, h / 2 + 9
+    line = 'fill="none" stroke="#F0312B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"'
+    marks = {
+        "website": f'<g {line}><circle r="12.500"/><ellipse rx="5.500" ry="12.500"/><path d="M-12 0H12"/></g>',
+        "email": f'<g {line}><rect x="-14" y="-10" width="28" height="20" rx="3"/><path d="M-13-8L0 3L13-8"/></g>',
+        "call": f'<g {line}><rect x="-12" y="-10" width="24" height="22" rx="3"/><path d="M-12-3H12M-6-14V-8M6-14V-8"/></g>',
+        "linkedin": s.text("in", 0, 10, 34, "B", "#F0312B", "middle"),
+        "x": s.text("@", 0, 8, 30, "B", "#F0312B", "middle"),
+    }
+    s.add(f'<g transform="translate({ix:.1f} {iy})">{marks[slug]}</g>', s.text(short, tx, ty, size, "B", CHALK))
+    s.save(f"nav-{slug}{'-mobile' if mobile else ''}.svg")
 
 
 def half(slug, big, small, mobile):
@@ -456,6 +502,8 @@ def main():
         crowd(cal, mobile)
         for c in CARDS:
             card(*c, mobile)
+        for i, c in enumerate(NAV):
+            nav(i, *c, mobile)
         for c in HALVES:
             half(*c, mobile)
 
