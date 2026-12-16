@@ -1,0 +1,2 @@
+glyphs.json holds outlines from Big Shoulders Display and Barlow Condensed, both under the SIL Open Font License 1.1.
+albania.json is simplified from github.com/ilirhushi/albania-map (MIT).
