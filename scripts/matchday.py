@@ -35,6 +35,19 @@ SQUAD = [
 GOAL = "GOAL! 200 OK. The crowd goes wild."
 STILL = "One request, from the database to your screen."
 
+# file name, title, description, tech line. Links live in README.md.
+CARDS = [
+    ("climaider", "Climaider", "Carbon footprints and verified climate projects.", "Lead Software Engineer"),
+    ("dealflow", "Dealflow", "Invoicing and payments for business owners.", "Python, FastAPI, Kafka, OpenTelemetry"),
+    ("gilded", "Gilded", "Blockchain invoicing, wired into QuickBooks and Xero.", "Node.js, Web3, event-driven pipelines"),
+    ("buletin", "Buletin", "News analysis with semantic search and LLM summaries.", "MCP, pgvector, RAG, Kubernetes"),
+    ("voice-activator", "react-native-voice-activator", "Say the phrase, the mic opens. On-device wake word.", "React Native, iOS, Android"),
+    ("voice-isolator", "mac-voice-isolator", "Your voice in, everyone else out. Fully offline.", "Swift, C, on-device AI, macOS"),
+    ("albania-map", "albania-map", "All 61 municipalities as SVG. It draws the map up top.", "SVG, React"),
+    ("prompt-digital", "Prompt Digital", "My engineering and AI consulting agency, for bigger squads.", "The club"),
+]
+HALVES = [("first-half", "FIRST HALF", "Product work"), ("second-half", "SECOND HALF", "Open source")]
+
 RED, INK, CHALK, ASH, TURF = "#E30D10", "#130D0C", "#FFF4E6", "#B9A79C", "#1D1513"
 CROWD = ["#2E2320", "#7E1614", "#B81412", "#F0312B", "#FFF4E6"]  # empty seat up to loudest fan
 
@@ -229,6 +242,103 @@ def lineup(mobile):
     s.save("lineup-mobile.svg" if mobile else "lineup.svg")
 
 
+# ---------------------------------------------------------------- project cards
+
+def icon(s, slug):
+    """Small animated pictogram, centred on 0,0 in a box of about 100 by 90."""
+    def bar(x, hgt, fill, cls="", delay=0):
+        return (f'<rect class="{cls}" style="animation-delay:{delay:.2f}s" x="{x}" y="{-hgt / 2}" width="6" '
+                f'height="{hgt}" rx="3" fill="{fill}"/>')
+    bounce = ("{animation:%s 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}"
+              "@keyframes %s{50%%{transform:scaleY(%s)}}")
+    if slug == "climaider":  # the footprint ring shrinks around a leaf
+        s.css.append(".r{stroke-dasharray:232;stroke-dashoffset:150}")
+        s.motion.append(".r{animation:r 5s ease-in-out infinite}@keyframes r{0%,100%{stroke-dashoffset:30}55%,75%{stroke-dashoffset:190}}")
+        return (f'<circle r="37" fill="none" stroke="{INK}" stroke-opacity=".3" stroke-width="9"/>'
+                f'<circle class="r" r="37" fill="none" stroke="{INK}" stroke-width="9" stroke-linecap="round" transform="rotate(-90)"/>'
+                f'<path d="M-13 16C-26-6-6-20 19-19C21 6 6 22-13 16Z" fill="{CHALK}"/><path d="M-19 23L6-6" stroke="{INK}" stroke-width="3.5" stroke-linecap="round"/>')
+    if slug == "dealflow":  # an invoice gets paid
+        s.motion.append(".o{animation:o 4s cubic-bezier(.3,0,.2,1) infinite}@keyframes o{0%{transform:translate(34px,-60px);opacity:0}"
+                        "25%,80%{transform:none;opacity:1}100%{transform:none;opacity:0}}")
+        return (f'<path d="M-34-40H18V40L9.300 33L.7 40L-8 33L-16.700 40L-25.300 33L-34 40Z" fill="{CHALK}"/>'
+                f'<path d="M-24-24H8M-24-11H8M-24 2H-8" stroke="{INK}" stroke-width="5" stroke-linecap="round"/>'
+                f'<g class="o"><circle cx="20" cy="16" r="20" fill="{INK}" stroke="{RED}" stroke-width="4"/>'
+                f'<path d="M11 16L18 23L30 9" fill="none" stroke="{CHALK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>')
+    if slug == "gilded":  # blocks confirm one after another
+        s.motion.append(f".k{{animation:k 3.6s ease infinite}}@keyframes k{{0%,40%,100%{{fill:{INK}}}12%,28%{{fill:{CHALK}}}}}")
+        blocks = [(-34, 18), (0, -18), (34, 18)]
+        return (f'<path d="M-34 18L0-18L34 18" fill="none" stroke="{INK}" stroke-width="6"/>' + "".join(
+            f'<rect class="k" style="animation-delay:{i * .7}s" x="{x - 15}" y="{y - 15}" width="30" height="30" rx="5" '
+            f'fill="{CHALK if i == 1 else INK}" stroke="{RED}" stroke-width="3"/>' for i, (x, y) in enumerate(blocks)))
+    if slug == "buletin":  # long articles condense to a summary
+        s.motion.append(".n{animation:n 5s ease-in-out infinite}@keyframes n{0%,15%,95%,100%{transform:none}45%,75%{transform:scaleX(.3)}}")
+        return (f'<g transform="translate(-40 0)"><rect x="0" y="-38" width="80" height="17" rx="3" fill="{CHALK}"/>' + "".join(
+            f'<rect class="n" style="animation-delay:{i * .15:.2f}s" y="{-11 + i * 14}" width="{wd}" height="7" rx="3.500" fill="{INK}"/>'
+            for i, wd in enumerate((80, 72, 80, 54))) + "</g>")
+    if slug == "voice-activator":  # the mic hears you
+        s.motion.append(".v{animation:v 2.4s ease-out infinite}@keyframes v{0%,100%{opacity:.15}35%{opacity:1}}")
+        arcs = "".join(f'<path class="v" style="animation-delay:{i * .3}s" d="M{sg * x}-{y}A{q} {q} 0 0 {1 if sg > 0 else 0} {sg * x} {y - 12}" '
+                       f'fill="none" stroke="{INK}" stroke-width="6" stroke-linecap="round"/>'
+                       for i, (x, y, q) in enumerate(((31, 20, 22), (43, 31, 36))) for sg in (1, -1))
+        return (f'<rect x="-13" y="-40" width="26" height="48" rx="13" fill="{CHALK}"/>'
+                f'<path d="M-22-4V-2A22 22 0 0 0 22-2V-4M0 20V36M-13 37H13" fill="none" stroke="{CHALK}" stroke-width="5.500" stroke-linecap="round"/>{arcs}')
+    if slug == "voice-isolator":  # noise on the left, one clean voice on the right
+        s.motion.append(".z" + bounce % ("z", "z", ".35") + ".y" + bounce % ("y", "y", ".6"))
+        noise = "".join(bar(-50 + i * 10, hh, INK, "z", -i * .37) for i, hh in enumerate((34, 62, 22, 70)))
+        clean = "".join(bar(12 + i * 10, hh, CHALK, "y", i * .15) for i, hh in enumerate((22, 48, 48, 22)))
+        return noise + f'<path d="M0-42V42" stroke="{CHALK}" stroke-width="3" stroke-dasharray="1 8" stroke-linecap="round"/>' + clean
+    if slug == "albania-map":
+        s.motion.append(f".m{{animation:m 5.5s ease-out infinite}}@keyframes m{{0%,24%,100%{{fill:{INK}}}7%{{fill:{CHALK}}}}}")
+        home = next(m for m in ALBANIA if m["tirana"])
+        return f'<g transform="scale(.158) translate(-146 -326)">' + "".join(
+            f'<path d="{m["d"]}" fill="{CHALK}"/>' if m["tirana"] else
+            f'<path class="m" style="animation-delay:{math.dist((m["x"], m["y"]), (home["x"], home["y"])) / 150:.2f}s" d="{m["d"]}" fill="{INK}"/>'
+            for m in ALBANIA) + "</g>"
+    s.motion.append(".u{animation:u 1.2s step-end infinite}@keyframes u{50%{opacity:0}}")
+    return (f'<path d="M-36-26L-8 0L-36 26" fill="none" stroke="{CHALK}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>'
+            f'<rect class="u" x="4" y="17" width="36" height="11" rx="3" fill="{INK}"/>')
+
+
+def card(slug, title, desc, tech, mobile):
+    w, h, side = (480, 168, 112) if mobile else (1000, 136, 150)
+    s = Svg(w, h + 10, title, f"{desc} {tech}.")  # 10 units of air below
+    s.defs.append(f'<clipPath id="c"><rect width="{w}" height="{h}" rx="14"/></clipPath>')
+    s.add(f'<g clip-path="url(#c)"><rect width="{w}" height="{h}" fill="{INK}"/><rect width="{side}" height="{h}" fill="{RED}"/>'
+          f'<g transform="translate({side / 2} {h / 2}) scale({.82 if mobile else 1.08})">{icon(s, slug)}</g></g>')
+    x, room = side + (18 if mobile else 28), w - side - (34 if mobile else 100)
+    name = title.upper()
+    size = min(38 if mobile else 46, room / s.width(name, 1, "D", 8))
+    if mobile:
+        lines, cur = [], ""
+        for word in desc.split():
+            trial = f"{cur} {word}".strip()
+            if s.width(trial, 24) > room:
+                lines.append(cur)
+                cur = word
+            else:
+                cur = trial
+        lines.append(cur)
+        y = 50 if len(lines) == 2 else 62
+        s.add(s.text(name, x, y, size, "D", CHALK, track=8))
+        for i, ln in enumerate(lines):
+            s.add(s.text(ln, x, y + 32 + i * 27, 24, "B", CHALK))
+        s.add(s.text(tech, x, y + 34 + len(lines) * 27, 20, "B", ASH))
+    else:
+        s.add(s.text(name, x, 55, size, "D", CHALK, track=8), s.text(desc, x, 88, 27, "B", CHALK), s.text(tech, x, 115, 21, "B", ASH))
+        s.add(f'<path d="M938 80L958 60M942 59H959V76" fill="none" stroke="#F0312B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>')
+    s.save(f"card-{slug}{'-mobile' if mobile else ''}.svg")
+
+
+def half(slug, big, small, mobile):
+    w, h, size = (480, 70, 42) if mobile else (1000, 78, 52)
+    s = Svg(w, h + 10, f"{big.capitalize()}: {small}", small)
+    s.add(f'<rect width="{w}" height="{h}" rx="14" fill="{RED}"/>')
+    base = h / 2 + size * .4
+    pad = 20 if mobile else 34
+    s.add(s.text(big, pad, base, size, "D", CHALK, track=8), s.text(small, w - pad, base - 3, 25 if mobile else 30, "B", INK, "end"))
+    s.save(f"{slug}{'-mobile' if mobile else ''}.svg")
+
+
 # ---------------------------------------------------------------- crowd
 
 def volume(c):
@@ -344,6 +454,10 @@ def main():
         hero(mobile)
         lineup(mobile)
         crowd(cal, mobile)
+        for c in CARDS:
+            card(*c, mobile)
+        for c in HALVES:
+            half(*c, mobile)
 
 
 if __name__ == "__main__":
